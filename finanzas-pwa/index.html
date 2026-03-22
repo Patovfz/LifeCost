@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="theme-color" content="#0e0e0e"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Finanzas"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icon-192.png"/>
+  <title>Finanzas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg:       #0e0e0e;
+      --bg1:      #111111;
+      --bg2:      #161616;
+      --bg3:      #1e1e1e;
+      --border:   #1e1e1e;
+      --border2:  #2a2a2a;
+      --text:     #e8e8e8;
+      --muted:    #999;
+      --dim:      #555;
+      --faint:    #333;
+      --fainter:  #222;
+      --accent:   #E8A838;
+      --red:      #E05A2B;
+      --blue:     #4A9EBF;
+      --green:    #5BAD72;
+      --purple:   #7B68EE;
+      --pink:     #C06BAF;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bot: env(safe-area-inset-bottom, 0px);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Mono', 'Courier New', monospace; -webkit-font-smoothing: antialiased; }
+    input, select, button { font-family: inherit; }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
+
+    /* Layout */
+    #app { display: flex; flex-direction: column; height: 100%; padding-top: var(--safe-top); }
+    header { border-bottom: 1px solid var(--bg2); padding: 18px 20px 14px; flex-shrink: 0; }
+    .header-inner { display: flex; justify-content: space-between; align-items: flex-end; max-width: 600px; margin: 0 auto; }
+    .logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; }
+    .logo span { color: var(--accent); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    #feedback { font-size: 11px; letter-spacing: .04em; transition: opacity .3s; }
+
+    main { flex: 1; overflow-y: auto; padding: 0 20px 20px; max-width: 600px; margin: 0 auto; width: 100%; }
+
+    /* Bottom nav */
+    nav { border-top: 1px solid var(--bg2); display: flex; flex-shrink: 0; padding-bottom: var(--safe-bot); background: var(--bg1); }
+    nav button { flex: 1; background: none; border: none; color: var(--dim); padding: 12px 0 10px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; transition: color .2s; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    nav button.active { color: var(--accent); }
+    nav button svg { width: 18px; height: 18px; }
+
+    /* Cards */
+    .card { background: var(--bg1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    .card-label { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .1em; display: block; margin-bottom: 8px; }
+
+    /* Stats grid */
+    .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 16px 0; }
+    .stat { background: var(--bg1); border: 1px solid var(--bg2); border-radius: 10px; padding: 12px 14px; }
+    .stat-label { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 4px; }
+    .stat-value { font-size: 14px; font-weight: 500; }
+
+    /* Month nav */
+    .month-nav { display: flex; align-items: center; justify-content: space-between; margin: 16px 0; }
+    .month-nav button { background: none; border: 1px solid var(--fainter); color: var(--dim); padding: 6px 14px; border-radius: 6px; font-size: 12px; cursor: pointer; transition: all .2s; }
+    .month-nav button:hover { border-color: var(--accent); color: var(--accent); }
+    .month-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; color: #fff; }
+
+    /* Form */
+    .form-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input[type=text], input[type=number], select {
+      background: var(--bg); border: 1px solid var(--border2); border-radius: 8px;
+      padding: 11px 13px; color: var(--text); font-size: 14px; outline: none;
+      transition: border-color .2s; width: 100%;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+    .form-row .input-wrap { flex: 1 1 120px; }
+    .form-row .select-wrap { flex: 1 1 160px; }
+
+    /* Buttons */
+    .btn-primary { background: var(--accent); border: none; color: #0e0e0e; padding: 11px 18px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background .2s; white-space: nowrap; }
+    .btn-primary:hover { background: #f0b840; }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-ghost { background: none; border: 1px solid var(--border2); color: var(--dim); padding: 8px 14px; border-radius: 7px; font-size: 11px; letter-spacing: .04em; cursor: pointer; transition: all .2s; }
+    .btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+    .btn-export { background: none; border: 1px solid var(--blue); color: var(--blue); padding: 7px 14px; border-radius: 7px; font-size: 11px; cursor: pointer; transition: all .2s; }
+    .btn-export:hover { background: var(--blue); color: #0e0e0e; }
+    .btn-danger { background: var(--red); border: none; color: #fff; padding: 9px 16px; border-radius: 7px; font-size: 12px; cursor: pointer; }
+    .btn-sueldo { background: none; border: 1px solid var(--accent); color: var(--accent); padding: 10px 16px; border-radius: 8px; font-size: 13px; cursor: pointer; transition: all .2s; white-space: nowrap; }
+    .btn-sueldo:hover { background: var(--accent); color: #0e0e0e; }
+
+    /* Gasto rows */
+    .gasto-list { display: flex; flex-direction: column; gap: 5px; }
+    .gasto-row { display: flex; align-items: center; justify-content: space-between; background: var(--bg1); border: 1px solid var(--bg2); border-radius: 10px; padding: 11px 14px; }
+    .gasto-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .gasto-info { display: flex; align-items: center; gap: 10px; }
+    .gasto-cat { font-size: 13px; color: var(--muted); }
+    .gasto-date { font-size: 10px; color: var(--faint); margin-top: 2px; }
+    .gasto-right { display: flex; align-items: center; gap: 12px; }
+    .gasto-amount { font-size: 14px; font-weight: 500; }
+    .gasto-del { background: none; border: none; color: var(--red); font-size: 18px; cursor: pointer; opacity: 0; transition: opacity .15s; padding: 0 4px; line-height: 1; }
+    .gasto-row:hover .gasto-del { opacity: 1; }
+    @media (hover: none) { .gasto-del { opacity: 0.4; } }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 48px 0; color: var(--fainter); }
+    .empty-dash { font-size: 28px; margin-bottom: 8px; }
+    .empty-text { font-size: 12px; letter-spacing: .06em; }
+
+    /* Bar rows */
+    .bar-row { padding: 10px 0; border-bottom: 1px solid var(--bg2); }
+    .bar-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+    .bar-name { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .bar-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .bar-vals { display: flex; align-items: baseline; gap: 8px; }
+    .bar-amount { font-size: 13px; font-weight: 500; }
+    .bar-pct { font-size: 10px; color: var(--faint); }
+    .bar-track { height: 3px; background: var(--bg3); border-radius: 2px; }
+    .bar-fill { height: 100%; border-radius: 2px; transition: width .5s ease; }
+
+    /* Archive */
+    .archive-card { background: var(--bg1); border: 1px solid var(--bg2); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    .archive-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+    .archive-year { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: #fff; }
+    .archive-total { font-size: 12px; color: var(--dim); }
+    .archive-total span { color: var(--accent); }
+
+    /* Confirm dialog */
+    .confirm-box { background: var(--bg); border: 1px solid var(--border2); border-radius: 10px; padding: 14px; margin-top: 8px; }
+    .confirm-text { font-size: 12px; color: var(--muted); line-height: 1.7; margin-bottom: 12px; }
+    .confirm-actions { display: flex; gap: 8px; }
+
+    /* Welcome screen */
+    #welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 40px 24px; text-align: center; }
+    .welcome-logo { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+    .welcome-sub { font-size: 10px; color: var(--faint); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 48px; }
+    .welcome-cards { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 12px; }
+    .welcome-card { background: var(--bg1); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; text-align: left; }
+    .welcome-card-title { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; display: block; }
+    .welcome-card-desc { font-size: 12px; color: var(--dim); line-height: 1.7; margin-bottom: 14px; }
+    .divider { display: flex; align-items: center; gap: 12px; color: var(--fainter); font-size: 11px; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--bg3); }
+    .welcome-note { margin-top: 28px; font-size: 10px; color: var(--fainter); line-height: 1.9; }
+
+    /* Reminder banner */
+    .reminder { display: flex; justify-content: space-between; align-items: center; background: var(--bg); border: 1px solid var(--bg3); border-radius: 9px; padding: 9px 14px; margin: 14px 0; }
+    .reminder-text { font-size: 10px; color: var(--faint); letter-spacing: .04em; }
+
+    /* Chart container */
+    .chart-wrap { position: relative; height: 240px; margin: 8px 0; }
+
+    @keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    .fade-up { animation: fadeUp .25s ease; }
+  </style>
+</head>
+<body>
+
+<!-- WELCOME -->
+<div id="welcome">
+  <div class="welcome-logo">finanzas<span style="color:var(--accent)">.</span></div>
+  <div class="welcome-sub">control personal</div>
+  <div class="welcome-cards">
+    <div class="welcome-card">
+      <span class="welcome-card-title">Cargar datos existentes</span>
+      <p class="welcome-card-desc">Importa tu archivo <code style="color:var(--muted)">.json</code> de una sesión anterior para continuar.</p>
+      <input type="file" id="file-import-welcome" accept=".json" style="display:none"/>
+      <button class="btn-ghost" onclick="document.getElementById('file-import-welcome').click()">Importar archivo →</button>
+    </div>
+    <div class="divider">o</div>
+    <div class="welcome-card">
+      <span class="welcome-card-title">Empezar desde cero</span>
+      <p class="welcome-card-desc">Primera vez. Recuerda exportar al terminar para no perder los datos.</p>
+      <button class="btn-primary" onclick="startFresh()">Comenzar →</button>
+    </div>
+  </div>
+  <p class="welcome-note">
+    Los datos se guardan en tu dispositivo.<br/>
+    Exporta el JSON al terminar cada sesión.
+  </p>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <header>
+    <div class="header-inner">
+      <div class="logo">finanzas<span>.</span></div>
+      <div class="header-actions">
+        <span id="feedback"></span>
+        <input type="file" id="file-import-app" accept=".json" style="display:none"/>
+        <button class="btn-ghost" onclick="document.getElementById('file-import-app').click()">Importar</button>
+        <button class="btn-export" onclick="exportData()">Exportar ↓</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content"></main>
+
+  <nav>
+    <button id="nav-registrar" class="active" onclick="switchTab('registrar')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Registrar
+    </button>
+    <button id="nav-resumen" onclick="switchTab('resumen')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 12 L12 7"/><path d="M12 12 L16 14"/></svg>
+      Resumen
+    </button>
+    <button id="nav-historial" onclick="switchTab('historial')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+      Historial
+    </button>
+  </nav>
+</div>
+
+<script>
+const CATEGORIES = [
+  { name: "Arriendo/Servicios", color: "#E05A2B" },
+  { name: "Alimentación",       color: "#E8A838" },
+  { name: "Transporte",         color: "#4A9EBF" },
+  { name: "Comidas/Café fuera", color: "#C06BAF" },
+  { name: "Entretenimiento",    color: "#5BAD72" },
+  { name: "Ahorro",             color: "#7B68EE" },
+];
+const MONTHS = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+
+let state = { gastos: [], sueldo: 0, archives: [] };
+let viewMonth = new Date().getMonth();
+let viewYear  = new Date().getFullYear();
+let currentTab = 'registrar';
+let chartInstance = null;
+let archiveConfirm = null;
+
+function fmt(n) {
+  return new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n);
+}
+function catColor(name) {
+  return (CATEGORIES.find(c=>c.name===name)||{color:'#888'}).color;
+}
+function today() {
+  return new Date().toLocaleDateString('es-CL');
+}
+
+// ── Storage ──
+function saveLocal() {
+  try { localStorage.setItem('finanzas_data', JSON.stringify(state)); } catch(e) {}
+}
+function loadLocal() {
+  try {
+    const s = localStorage.getItem('finanzas_data');
+    if (s) { state = JSON.parse(s); return true; }
+  } catch(e) {}
+  return false;
+}
+
+// ── Import / Export ──
+function handleImportFile(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const d = JSON.parse(e.target.result);
+      if (!Array.isArray(d.gastos)) throw new Error('Formato inválido');
+      state = { gastos: d.gastos||[], sueldo: d.sueldo||0, archives: d.archives||[] };
+      saveLocal();
+      showApp();
+      showFeedback(`✓ ${state.gastos.length} gastos cargados`, true);
+      render();
+    } catch(err) { showFeedback('Error: ' + err.message, false); }
+  };
+  r.readAsText(file);
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const d    = new Date();
+  a.href     = url;
+  a.download = `finanzas_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showFeedback('✓ Archivo descargado', true);
+}
+
+// ── Feedback ──
+let fbTimer;
+function showFeedback(msg, ok) {
+  const el = document.getElementById('feedback');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = ok ? 'var(--green)' : 'var(--red)';
+  el.style.opacity = '1';
+  clearTimeout(fbTimer);
+  fbTimer = setTimeout(() => { el.style.opacity = '0'; }, 2500);
+}
+
+// ── Navigation ──
+function showApp() {
+  document.getElementById('welcome').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+}
+
+function startFresh() {
+  state = { gastos: [], sueldo: 0, archives: [] };
+  showApp();
+  render();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  ['registrar','resumen','historial'].forEach(t => {
+    document.getElementById('nav-'+t).classList.toggle('active', t===tab);
+  });
+  archiveConfirm = null;
+  render();
+}
+
+// ── Month nav ──
+function prevMonth() {
+  if (viewMonth===0) { viewMonth=11; viewYear--; } else viewMonth--;
+  render();
+}
+function nextMonth() {
+  if (viewMonth===11) { viewMonth=0; viewYear++; } else viewMonth++;
+  render();
+}
+
+// ── Actions ──
+function addGasto() {
+  const monto = parseFloat(document.getElementById('input-monto').value.replace(/\./g,'').replace(',','.'));
+  const cat   = document.getElementById('input-cat').value;
+  if (isNaN(monto) || monto <= 0) return;
+  state.gastos.push({ id: String(Date.now()), fecha: today(), monto, categoria: cat, mes: viewMonth, año: viewYear });
+  saveLocal();
+  document.getElementById('input-monto').value = '';
+  showFeedback('✓ Guardado', true);
+  render();
+}
+
+function deleteGasto(id) {
+  state.gastos = state.gastos.filter(g => g.id !== id);
+  saveLocal();
+  render();
+}
+
+function setSueldo() {
+  const val = parseFloat(document.getElementById('input-sueldo').value.replace(/\./g,'').replace(',','.'));
+  if (isNaN(val) || val <= 0) return;
+  state.sueldo = val;
+  saveLocal();
+  showFeedback('✓ Sueldo guardado', true);
+  render();
+}
+
+function confirmArchive(year) {
+  archiveConfirm = year;
+  render();
+}
+
+function cancelArchive() {
+  archiveConfirm = null;
+  render();
+}
+
+function doArchive(year) {
+  const yearGastos = state.gastos.filter(g => g.año === year);
+  const totales = {};
+  CATEGORIES.forEach(c => { totales[c.name] = 0; });
+  yearGastos.forEach(g => { totales[g.categoria] = (totales[g.categoria]||0) + g.monto; });
+  state.archives = [...state.archives.filter(a=>a.año!==year), { año:year, totales, sueldo:state.sueldo }];
+  state.gastos   = state.gastos.filter(g => g.año !== year);
+  saveLocal();
+  archiveConfirm = null;
+  showFeedback(`✓ Año ${year} archivado`, true);
+  currentTab = 'historial';
+  switchTab('historial');
+}
+
+// ── Render ──
+function render() {
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+  const monthGastos  = state.gastos.filter(g => g.mes===viewMonth && g.año===viewYear);
+  const totalGastado = monthGastos.reduce((s,g)=>s+g.monto,0);
+  const balance      = state.sueldo - totalGastado;
+  const sueldoSet    = state.sueldo > 0;
+
+  const archivableYears = [...new Set(state.gastos.map(g=>g.año))]
+    .filter(y=>y<new Date().getFullYear()).sort((a,b)=>b-a);
+
+  let html = '';
+
+  // Reminder banner
+  html += `<div class="reminder">
+    <span class="reminder-text">💾 Recuerda exportar al terminar la sesión</span>
+    <button class="btn-export" onclick="exportData()" style="padding:5px 10px;font-size:10px">Exportar ↓</button>
+  </div>`;
+
+  // Sueldo
+  if (!sueldoSet) {
+    html += `<div class="card">
+      <span class="card-label">Sueldo mensual</span>
+      <div class="form-row">
+        <div class="input-wrap"><input type="text" id="input-sueldo" placeholder="Ej: 1200000" onkeydown="if(event.key==='Enter')setSueldo()"/></div>
+        <button class="btn-sueldo" onclick="setSueldo()">Guardar</button>
+      </div>
+    </div>`;
+  } else {
+    html += `<div class="stats">
+      <div class="stat">
+        <div class="stat-label">Sueldo</div>
+        <div class="stat-value">${fmt(state.sueldo)}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Gastado</div>
+        <div class="stat-value" style="color:var(--red)">${fmt(totalGastado)}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Balance</div>
+        <div class="stat-value" style="color:${balance>=0?'var(--green)':'var(--red)'}">${fmt(balance)}</div>
+      </div>
+    </div>`;
+  }
+
+  // Month nav
+  html += `<div class="month-nav">
+    <button onclick="prevMonth()">← ant.</button>
+    <span class="month-title">${MONTHS[viewMonth]} ${viewYear}</span>
+    <button onclick="nextMonth()">sig. →</button>
+  </div>`;
+
+  // ── TAB: REGISTRAR ──
+  if (currentTab === 'registrar') {
+    html += `<div class="card">
+      <span class="card-label">Nuevo gasto</span>
+      <div class="form-row">
+        <div class="input-wrap">
+          <input type="text" id="input-monto" placeholder="Monto CLP" inputmode="numeric" onkeydown="if(event.key==='Enter')addGasto()"/>
+        </div>
+        <div class="select-wrap">
+          <select id="input-cat">
+            ${CATEGORIES.map(c=>`<option value="${c.name}">${c.name}</option>`).join('')}
+          </select>
+        </div>
+        <button class="btn-primary" onclick="addGasto()">+ Agregar</button>
+      </div>
+    </div>`;
+
+    if (monthGastos.length === 0) {
+      html += `<div class="empty"><div class="empty-dash">—</div><div class="empty-text">Sin gastos este mes</div></div>`;
+    } else {
+      html += `<div class="gasto-list">`;
+      [...monthGastos].reverse().forEach(g => {
+        html += `<div class="gasto-row fade-up">
+          <div class="gasto-info">
+            <div class="gasto-dot" style="background:${catColor(g.categoria)}"></div>
+            <div>
+              <div class="gasto-cat">${g.categoria}</div>
+              <div class="gasto-date">${g.fecha}</div>
+            </div>
+          </div>
+          <div class="gasto-right">
+            <span class="gasto-amount">${fmt(g.monto)}</span>
+            <button class="gasto-del" onclick="deleteGasto('${g.id}')">×</button>
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+  }
+
+  // ── TAB: RESUMEN ──
+  if (currentTab === 'resumen') {
+    const map = {};
+    monthGastos.forEach(g => { map[g.categoria]=(map[g.categoria]||0)+g.monto; });
+    const catData = CATEGORIES.filter(c=>map[c.name]).map(c=>({name:c.name,value:map[c.name],color:c.color}));
+
+    if (catData.length === 0) {
+      html += `<div class="empty"><div class="empty-dash">—</div><div class="empty-text">Sin datos este mes</div></div>`;
+    } else {
+      // Donut chart placeholder
+      html += `<div class="card">
+        <span class="card-label">Distribución</span>
+        <div class="chart-wrap"><canvas id="donut-chart"></canvas></div>
+      </div>`;
+
+      // Bars
+      html += `<div class="card">`;
+      [...catData].sort((a,b)=>b.value-a.value).forEach(c => {
+        const pctS = state.sueldo>0 ? (c.value/state.sueldo*100).toFixed(1) : null;
+        const pctT = totalGastado>0 ? c.value/totalGastado*100 : 0;
+        html += `<div class="bar-row">
+          <div class="bar-header">
+            <div class="bar-name">
+              <div class="bar-dot" style="background:${c.color}"></div>
+              ${c.name}
+            </div>
+            <div class="bar-vals">
+              <span class="bar-amount">${fmt(c.value)}</span>
+              ${pctS ? `<span class="bar-pct">${pctS}%</span>` : ''}
+            </div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pctT}%;background:${c.color}"></div></div>
+        </div>`;
+      });
+      html += `</div>`;
+
+      if (sueldoSet) {
+        html += `<div style="text-align:center;margin-top:16px">
+          <button onclick="state.sueldo=0;saveLocal();render()" style="background:none;border:none;color:var(--fainter);font-size:11px;cursor:pointer;text-decoration:underline;font-family:inherit">Cambiar sueldo</button>
+        </div>`;
+      }
+    }
+  }
+
+  // ── TAB: HISTORIAL ──
+  if (currentTab === 'historial') {
+    // Archivable years
+    if (archivableYears.length > 0) {
+      html += `<div class="card"><span class="card-label">Años pendientes de archivar</span>`;
+      archivableYears.forEach(year => {
+        const count = state.gastos.filter(g=>g.año===year).length;
+        if (archiveConfirm === year) {
+          html += `<div class="confirm-box">
+            <p class="confirm-text">Se guardará el resumen de <strong style="color:#fff">${year}</strong> y se eliminarán los <span style="color:var(--accent)">${count} registros</span> individuales. No se puede deshacer.</p>
+            <div class="confirm-actions">
+              <button class="btn-danger" onclick="doArchive(${year})">Sí, archivar ${year}</button>
+              <button class="btn-ghost" onclick="cancelArchive()">Cancelar</button>
+            </div>
+          </div>`;
+        } else {
+          html += `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg);border:1px solid var(--bg3);border-radius:10px;padding:12px 14px;margin-top:8px">
+            <div>
+              <span style="font-family:'Syne',sans-serif;font-size:15px;font-weight:600;color:#fff">${year}</span>
+              <span style="font-size:11px;color:var(--faint);margin-left:10px">${count} gastos</span>
+            </div>
+            <button class="btn-ghost" onclick="confirmArchive(${year})">Archivar →</button>
+          </div>`;
+        }
+      });
+      html += `</div>`;
+    }
+
+    // Archived years
+    const sorted = [...state.archives].sort((a,b)=>b.año-a.año);
+    if (sorted.length === 0 && archivableYears.length === 0) {
+      html += `<div class="empty"><div class="empty-dash">—</div><div class="empty-text">Sin historial archivado todavía</div></div>`;
+    }
+    sorted.forEach(arc => {
+      const totalAnual = Object.values(arc.totales).reduce((s,v)=>s+v,0);
+      const catData = CATEGORIES.filter(c=>arc.totales[c.name]>0).map(c=>({name:c.name,value:arc.totales[c.name],color:c.color}));
+      html += `<div class="archive-card">
+        <div class="archive-head">
+          <span class="archive-year">${arc.año}</span>
+          <span class="archive-total">Total: <span>${fmt(totalAnual)}</span></span>
+        </div>`;
+      catData.sort((a,b)=>b.value-a.value).forEach(c => {
+        const pct = totalAnual>0?(c.value/totalAnual*100).toFixed(1):0;
+        html += `<div class="bar-row">
+          <div class="bar-header">
+            <div class="bar-name"><div class="bar-dot" style="background:${c.color}"></div>${c.name}</div>
+            <div class="bar-vals"><span class="bar-amount">${fmt(c.value)}</span><span class="bar-pct">${pct}%</span></div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c.color}"></div></div>
+        </div>`;
+      });
+      html += `</div>`;
+    });
+  }
+
+  document.getElementById('main-content').innerHTML = html;
+
+  // Render chart after DOM update
+  if (currentTab === 'resumen') {
+    const map = {};
+    monthGastos.forEach(g => { map[g.categoria]=(map[g.categoria]||0)+g.monto; });
+    const catData = CATEGORIES.filter(c=>map[c.name]).map(c=>({name:c.name,value:map[c.name],color:c.color}));
+    if (catData.length > 0) {
+      const canvas = document.getElementById('donut-chart');
+      if (canvas) {
+        chartInstance = new Chart(canvas, {
+          type: 'doughnut',
+          data: {
+            labels: catData.map(c=>c.name),
+            datasets: [{ data: catData.map(c=>c.value), backgroundColor: catData.map(c=>c.color), borderWidth: 0, hoverOffset: 6 }]
+          },
+          options: {
+            cutout: '65%',
+            plugins: {
+              legend: { position:'bottom', labels:{ color:'#555', font:{family:"'DM Mono',monospace",size:11}, padding:14, boxWidth:8, boxHeight:8, usePointStyle:true } },
+              tooltip: {
+                backgroundColor:'#1a1a1a', borderColor:'#2a2a2a', borderWidth:1,
+                titleColor: c => catData[c.dataIndex]?.color || '#fff',
+                bodyColor:'#fff',
+                callbacks: {
+                  label: ctx => {
+                    const pct = state.sueldo>0 ? ` (${(ctx.parsed/state.sueldo*100).toFixed(1)}% sueldo)` : '';
+                    return ` ${fmt(ctx.parsed)}${pct}`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+}
+
+// ── Init ──
+document.getElementById('file-import-welcome').addEventListener('change', e => handleImportFile(e.target.files[0]));
+document.getElementById('file-import-app').addEventListener('change', e => handleImportFile(e.target.files[0]));
+
+// Try loading from localStorage first
+if (loadLocal() && (state.gastos.length > 0 || state.sueldo > 0 || state.archives.length > 0)) {
+  showApp();
+  render();
+}
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
